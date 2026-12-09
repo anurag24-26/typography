@@ -20,11 +20,15 @@ mongoose.connect(MONGODB_URI)
   .catch((err) => console.error('MongoDB connection error:', err));
 
 // ---- Schema ----
-const fileSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  content: { type: String, required: true }, // text content
-  createdAt: { type: Date, default: Date.now },
-});
+const fileSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    content: { type: String, required: true },
+    tag: { type: String, default: 'NOTE', trim: true, uppercase: true },
+    pinned: { type: Boolean, default: false },
+  },
+  { timestamps: true } // automatically manages createdAt and updatedAt
+);
 const FileModel = mongoose.model('File', fileSchema);
 
 // ---- Auth middleware ----
@@ -52,27 +56,59 @@ app.post('/api/login', (req, res) => {
   res.json({ token });
 });
 
-// List files (just names + ids + date, not full content)
+// List files (pinned first, then newest updated)
 app.get('/api/files', auth, async (req, res) => {
-  const files = await FileModel.find({}, { content: 0 }).sort({ createdAt: -1 });
+  const files = await FileModel.find({}, { content: 0 })
+    .sort({ pinned: -1, updatedAt: -1 });
   res.json(files);
 });
 
 // Get single file (with content)
 app.get('/api/files/:id', auth, async (req, res) => {
-  const file = await FileModel.findById(req.params.id);
-  if (!file) return res.status(404).json({ error: 'Not found' });
-  res.json(file);
+  try {
+    const file = await FileModel.findById(req.params.id);
+    if (!file) return res.status(404).json({ error: 'Not found' });
+    res.json(file);
+  } catch {
+    res.status(400).json({ error: 'Invalid ID' });
+  }
 });
 
-// Create / save new text file
+// Create new text file
 app.post('/api/files', auth, async (req, res) => {
-  const { name, content } = req.body;
+  const { name, content, tag, pinned } = req.body;
   if (!name || content === undefined) {
     return res.status(400).json({ error: 'name and content are required' });
   }
-  const file = await FileModel.create({ name, content });
+  const file = await FileModel.create({
+    name,
+    content,
+    tag: tag || 'NOTE',
+    pinned: !!pinned,
+  });
   res.json(file);
+});
+
+// Update / Edit existing file (or toggle pin)
+app.put('/api/files/:id', auth, async (req, res) => {
+  try {
+    const { name, content, tag, pinned } = req.body;
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (content !== undefined) updates.content = content;
+    if (tag !== undefined) updates.tag = tag || 'NOTE';
+    if (pinned !== undefined) updates.pinned = pinned;
+
+    const file = await FileModel.findByIdAndUpdate(
+      req.params.id,
+      { $set: updates },
+      { new: true }
+    );
+    if (!file) return res.status(404).json({ error: 'Not found' });
+    res.json(file);
+  } catch {
+    res.status(400).json({ error: 'Update failed' });
+  }
 });
 
 // Delete a file
