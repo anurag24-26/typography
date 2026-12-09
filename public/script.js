@@ -3,55 +3,68 @@ let token = localStorage.getItem('token') || null;
 let allFiles = [];
 let currentFile = null;
 let isEditing = false;
+let actionId = null;
 
-// DOM Elements
-const loginScreen = document.getElementById('loginScreen');
-const appScreen = document.getElementById('appScreen');
-const passwordInput = document.getElementById('passwordInput');
-const loginBtn = document.getElementById('loginBtn');
-const loginError = document.getElementById('loginError');
-const logoutBtn = document.getElementById('logoutBtn');
-const toast = document.getElementById('toast');
+const $ = (id) => document.getElementById(id);
 
-// Create Form Elements
-const fileName = document.getElementById('fileName');
-const fileTag = document.getElementById('fileTag');
-const fileContent = document.getElementById('fileContent');
-const filePinned = document.getElementById('filePinned');
-const createStats = document.getElementById('createStats');
-const saveBtn = document.getElementById('saveBtn');
-const saveMsg = document.getElementById('saveMsg');
-const pasteClipboardBtn = document.getElementById('pasteClipboardBtn');
-const uploadFileInput = document.getElementById('uploadFileInput');
+const loginScreen = $('loginScreen');
+const appScreen = $('appScreen');
+const passwordInput = $('passwordInput');
+const loginBtn = $('loginBtn');
+const loginError = $('loginError');
+const logoutBtn = $('logoutBtn');
+const toast = $('toast');
 
-// List & Search Elements
-const fileList = document.getElementById('fileList');
-const fileCountBadge = document.getElementById('fileCountBadge');
-const searchInput = document.getElementById('searchInput');
-const clearSearchBtn = document.getElementById('clearSearchBtn');
+const fab = $('fab');
+const newSheet = $('newSheet');
+const fileName = $('fileName');
+const fileTag = $('fileTag');
+const fileContent = $('fileContent');
+const filePinned = $('filePinned');
+const createStats = $('createStats');
+const saveBtn = $('saveBtn');
+const saveMsg = $('saveMsg');
+const pasteClipboardBtn = $('pasteClipboardBtn');
+const uploadFileInput = $('uploadFileInput');
 
-// Modal Elements
-const viewModal = document.getElementById('viewModal');
-const modalModeBadge = document.getElementById('modalModeBadge');
-const viewName = document.getElementById('viewName');
-const editNameInput = document.getElementById('editNameInput');
-const viewTagBadge = document.getElementById('viewTagBadge');
-const editTagInput = document.getElementById('editTagInput');
-const modalStats = document.getElementById('modalStats');
-const viewContent = document.getElementById('viewContent');
-const editContentInput = document.getElementById('editContentInput');
-const closeModal = document.getElementById('closeModal');
-const modalCopyBtn = document.getElementById('modalCopyBtn');
-const downloadBtn = document.getElementById('downloadBtn');
-const toggleEditBtn = document.getElementById('toggleEditBtn');
-const saveEditBtn = document.getElementById('saveEditBtn');
+const fileList = $('fileList');
+const fileCount = $('fileCount');
+const searchInput = $('searchInput');
+const clearSearchBtn = $('clearSearchBtn');
 
-// ---- Helpers ----
+const actionSheet = $('actionSheet');
+const actionTitle = $('actionTitle');
+const renameSheet = $('renameSheet');
+const renameInput = $('renameInput');
+
+const viewModal = $('viewModal');
+const viewName = $('viewName');
+const editNameInput = $('editNameInput');
+const viewTagBadge = $('viewTagBadge');
+const editTagInput = $('editTagInput');
+const modalStats = $('modalStats');
+const viewContent = $('viewContent');
+const editContentInput = $('editContentInput');
+const toggleEditBtn = $('toggleEditBtn');
+const saveEditBtn = $('saveEditBtn');
+
+// ---------- Helpers ----------
 function showToast(msg) {
   toast.textContent = msg;
   toast.classList.remove('hidden');
-  clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => toast.classList.add('hidden'), 2200);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.add('hidden'), 2000);
+}
+
+function openOv(el) {
+  el.classList.remove('hidden');
+  document.body.classList.add('locked');
+}
+function closeOv(el) {
+  el.classList.add('hidden');
+  if (!document.querySelector('.overlay:not(.hidden)')) {
+    document.body.classList.remove('locked');
+  }
 }
 
 function getStatsText(text) {
@@ -70,45 +83,42 @@ function escapeHtml(str) {
 async function copyToClipboard(text) {
   try {
     await navigator.clipboard.writeText(text);
-    showToast('✓ COPIED TO CLIPBOARD');
   } catch {
-    // Fallback for older browsers/non-HTTPS
     const ta = document.createElement('textarea');
     ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
-    showToast('✓ COPIED TO CLIPBOARD');
   }
+  showToast('Copied');
 }
 
-// ---- Auth & Navigation ----
+// ---------- Auth ----------
 function showApp() {
   loginScreen.classList.add('hidden');
   appScreen.classList.remove('hidden');
   loadFiles();
 }
-
 function showLogin() {
   appScreen.classList.add('hidden');
   loginScreen.classList.remove('hidden');
 }
-
 if (token) showApp(); else showLogin();
 
 loginBtn.addEventListener('click', async () => {
   loginError.textContent = '';
-  const password = passwordInput.value;
   try {
     const res = await fetch(`${API}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ password: passwordInput.value }),
     });
     const data = await res.json();
     if (!res.ok) {
-      loginError.textContent = '! ' + (data.error || 'LOGIN FAILED').toUpperCase();
+      loginError.textContent = data.error || 'Login failed';
       return;
     }
     token = data.token;
@@ -116,14 +126,12 @@ loginBtn.addEventListener('click', async () => {
     passwordInput.value = '';
     showApp();
   } catch {
-    loginError.textContent = '! COULD NOT REACH SERVER';
+    loginError.textContent = 'Could not reach server';
   }
 });
-
 passwordInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') loginBtn.click();
 });
-
 logoutBtn.addEventListener('click', () => {
   token = null;
   localStorage.removeItem('token');
@@ -131,10 +139,7 @@ logoutBtn.addEventListener('click', () => {
 });
 
 async function authFetch(url, options = {}) {
-  options.headers = {
-    ...(options.headers || {}),
-    Authorization: `Bearer ${token}`,
-  };
+  options.headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
   const res = await fetch(url, options);
   if (res.status === 401) {
     token = null;
@@ -145,7 +150,27 @@ async function authFetch(url, options = {}) {
   return res;
 }
 
-// ---- Create Entry Features ----
+async function getFull(id) {
+  const res = await authFetch(`${API}/files/${id}`);
+  if (!res.ok) throw new Error('Not found');
+  return res.json();
+}
+
+function putFile(id, body) {
+  return authFetch(`${API}/files/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+// ---------- New entry ----------
+fab.addEventListener('click', () => {
+  saveMsg.textContent = '';
+  openOv(newSheet);
+});
+$('closeNew').addEventListener('click', () => closeOv(newSheet));
+
 fileContent.addEventListener('input', () => {
   createStats.textContent = getStatsText(fileContent.value);
 });
@@ -158,9 +183,9 @@ pasteClipboardBtn.addEventListener('click', async () => {
     if (!fileName.value) {
       fileName.value = `clip-${new Date().toISOString().slice(11, 16).replace(':', '')}.txt`;
     }
-    showToast('✓ PASTED FROM CLIPBOARD');
+    showToast('Pasted');
   } catch {
-    showToast('! CLIPBOARD PERMISSION DENIED');
+    showToast('Clipboard permission denied');
   }
 });
 
@@ -174,7 +199,7 @@ uploadFileInput.addEventListener('change', (e) => {
     createStats.textContent = getStatsText(fileContent.value);
     const ext = file.name.split('.').pop().toUpperCase();
     if (ext && ext.length <= 8) fileTag.value = ext;
-    showToast(`✓ LOADED ${file.name.toUpperCase()}`);
+    showToast(`Loaded ${file.name}`);
   };
   reader.readAsText(file);
   uploadFileInput.value = '';
@@ -188,176 +213,209 @@ saveBtn.addEventListener('click', async () => {
   const pinned = filePinned.checked;
 
   if (!name || !content) {
-    saveMsg.textContent = '! FILENAME + CONTENT REQUIRED';
+    saveMsg.textContent = 'Name and content are required';
     return;
   }
-
   try {
     const res = await authFetch(`${API}/files`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, content, tag, pinned }),
     });
-    if (!res.ok) throw new Error('Save failed');
-
+    if (!res.ok) throw new Error();
     fileName.value = '';
     fileTag.value = '';
     fileContent.value = '';
     filePinned.checked = false;
     createStats.textContent = '0 chars | 0 lines';
-    showToast('✓ SAVED TO CLOUD');
+    closeOv(newSheet);
+    showToast('Saved');
     loadFiles();
   } catch {
-    saveMsg.textContent = '! ERROR SAVING FILE';
+    saveMsg.textContent = 'Error saving file';
   }
 });
 
-// ---- Load, Search & Render Files ----
+// ---------- List ----------
 async function loadFiles() {
   try {
     const res = await authFetch(`${API}/files`);
     allFiles = await res.json();
-    fileCountBadge.textContent = `${allFiles.length} ${allFiles.length === 1 ? 'FILE' : 'FILES'}`;
+    fileCount.textContent = `${allFiles.length} ${allFiles.length === 1 ? 'file' : 'files'}`;
     filterAndRender();
   } catch {
-    // Handled by authFetch
+    /* handled in authFetch */
   }
 }
 
 function filterAndRender() {
   const q = searchInput.value.trim().toLowerCase();
   clearSearchBtn.classList.toggle('hidden', !q);
-
   const filtered = allFiles.filter((f) => {
-    const nameMatch = f.name.toLowerCase().includes(q);
-    const tagMatch = (f.tag || '').toLowerCase().includes(q.replace('#', ''));
-    return nameMatch || tagMatch;
+    return f.name.toLowerCase().includes(q) ||
+      (f.tag || '').toLowerCase().includes(q.replace('#', ''));
   });
-
   renderFiles(filtered);
 }
-
 searchInput.addEventListener('input', filterAndRender);
 clearSearchBtn.addEventListener('click', () => {
   searchInput.value = '';
   filterAndRender();
 });
 
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+
 function renderFiles(files) {
   fileList.innerHTML = '';
   if (files.length === 0) {
-    fileList.innerHTML = `
-      <div class="border-2 border-dashed border-black p-8 text-center mono">
-        <p class="font-bold uppercase text-sm">No matching files found</p>
-        <p class="text-xs opacity-70 mt-1">Create a new entry on the left or clear search.</p>
-      </div>`;
+    fileList.innerHTML = '<div class="empty">No files yet.<br>Tap + to add one.</div>';
     return;
   }
-
   files.forEach((file) => {
     const date = new Date(file.updatedAt || file.createdAt).toLocaleString([], {
-      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
     });
-
-    const card = document.createElement('div');
-    card.className = `flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-black px-3.5 py-3 transition ${
-      file.pinned ? 'bg-neutral-100 border-l-8' : 'bg-white'
-    }`;
-
+    const card = document.createElement('article');
+    card.className = 'card' + (file.pinned ? ' pinned' : '');
     card.innerHTML = `
-      <div class="flex items-start gap-3 min-w-0">
-        <button
-          class="pin-btn mt-0.5 text-xs font-black px-1.5 py-0.5 border border-black ${
-            file.pinned ? 'bg-black text-white' : 'bg-white text-black opacity-40 hover:opacity-100'
-          }"
-          title="${file.pinned ? 'Unpin' : 'Pin to top'}"
-          data-id="${file._id}"
-          data-pinned="${file.pinned}"
-        >
-          ★
-        </button>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <p class="text-sm font-black truncate cursor-pointer hover:underline view-trigger" data-id="${file._id}">
-              ${escapeHtml(file.name)}
-            </p>
-            <span class="mono text-[10px] font-bold uppercase px-1.5 py-0.2 border border-black bg-white">
-              ${escapeHtml(file.tag || 'NOTE')}
-            </span>
-          </div>
-          <p class="text-[11px] mono opacity-65 mt-0.5">Updated ${date}</p>
+      <div class="card-main" data-act="open" data-id="${file._id}">
+        <div class="card-title">${escapeHtml(file.name)}</div>
+        <div class="card-meta">
+          <span class="tag">${escapeHtml(file.tag || 'NOTE')}</span>
+          <span>${date}</span>
         </div>
       </div>
-
-      <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-        <button class="quick-copy-btn mono text-[11px] font-bold uppercase px-2.5 py-1.5 border-2 border-black bg-white text-black hover:bg-black hover:text-white transition" data-id="${file._id}">
-          Copy
-        </button>
-        <button class="view-btn mono text-[11px] font-bold uppercase px-2.5 py-1.5 border-2 border-black bg-white text-black hover:bg-black hover:text-white transition" data-id="${file._id}">
-          Open
-        </button>
-        <button class="delete-btn mono text-[11px] font-bold uppercase px-2.5 py-1.5 border-2 border-black bg-black text-white hover:bg-white hover:text-black transition" data-id="${file._id}">
-          Del
-        </button>
-      </div>
-    `;
+      <div class="card-actions">
+        <button class="icon-btn" data-act="copy" data-id="${file._id}" aria-label="Copy text">${COPY_ICON}</button>
+        <button class="icon-btn" data-act="menu" data-id="${file._id}" aria-label="More">⋯</button>
+      </div>`;
     fileList.appendChild(card);
   });
 }
 
-// ---- List Actions (Quick Copy, Pin, Open, Delete) ----
 fileList.addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-id]');
-  if (!btn) return;
-  const id = btn.dataset.id;
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const id = el.dataset.id;
+  const act = el.dataset.act;
 
-  // 1. Quick Copy directly from list
-  if (btn.classList.contains('quick-copy-btn')) {
-    const origText = btn.textContent;
-    btn.textContent = '...';
-    try {
-      const res = await authFetch(`${API}/files/${id}`);
-      const file = await res.json();
+  try {
+    if (act === 'copy') {
+      const file = await getFull(id);
       await copyToClipboard(file.content);
-    } finally {
-      btn.textContent = origText;
+    } else if (act === 'menu') {
+      openActions(id);
+    } else if (act === 'open') {
+      currentFile = await getFull(id);
+      openModalInViewMode(currentFile);
     }
-    return;
-  }
-
-  // 2. Toggle Pin
-  if (btn.classList.contains('pin-btn')) {
-    const currentlyPinned = btn.dataset.pinned === 'true';
-    await authFetch(`${API}/files/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pinned: !currentlyPinned }),
-    });
-    loadFiles();
-    return;
-  }
-
-  // 3. Open Modal
-  if (btn.classList.contains('view-btn') || btn.classList.contains('view-trigger')) {
-    const res = await authFetch(`${API}/files/${id}`);
-    currentFile = await res.json();
-    openModalInViewMode(currentFile);
-    return;
-  }
-
-  // 4. Delete
-  if (btn.classList.contains('delete-btn')) {
-    if (!confirm('Delete this file permanently?')) return;
-    await authFetch(`${API}/files/${id}`, { method: 'DELETE' });
-    showToast('✓ FILE DELETED');
-    loadFiles();
+  } catch {
+    showToast('Something went wrong');
   }
 });
 
-// ---- Modal: View & Edit Mode ----
+// ---------- Action sheet: copy / rename / duplicate / pin / delete ----------
+function openActions(id) {
+  const f = allFiles.find((x) => x._id === id);
+  if (!f) return;
+  actionId = id;
+  actionTitle.textContent = f.name;
+  $('actPin').textContent = f.pinned ? 'Unpin' : 'Pin to top';
+  openOv(actionSheet);
+}
+$('closeAction').addEventListener('click', () => closeOv(actionSheet));
+
+$('actCopy').addEventListener('click', async () => {
+  const id = actionId;
+  closeOv(actionSheet);
+  try {
+    const file = await getFull(id);
+    await copyToClipboard(file.content);
+  } catch {
+    showToast('Copy failed');
+  }
+});
+
+$('actRename').addEventListener('click', () => {
+  const f = allFiles.find((x) => x._id === actionId);
+  if (!f) return;
+  closeOv(actionSheet);
+  renameInput.value = f.name;
+  openOv(renameSheet);
+  setTimeout(() => {
+    renameInput.focus();
+    const dot = f.name.lastIndexOf('.');
+    renameInput.setSelectionRange(0, dot > 0 ? dot : f.name.length);
+  }, 80);
+});
+
+async function doRename() {
+  const name = renameInput.value.trim();
+  if (!name) { showToast('Name cannot be empty'); return; }
+  try {
+    const res = await putFile(actionId, { name });
+    if (!res.ok) throw new Error();
+    closeOv(renameSheet);
+    showToast('Renamed');
+    loadFiles();
+  } catch {
+    showToast('Rename failed');
+  }
+}
+$('renameSave').addEventListener('click', doRename);
+$('renameCancel').addEventListener('click', () => closeOv(renameSheet));
+$('closeRename').addEventListener('click', () => closeOv(renameSheet));
+renameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doRename();
+});
+
+$('actDup').addEventListener('click', async () => {
+  const id = actionId;
+  closeOv(actionSheet);
+  try {
+    const file = await getFull(id);
+    const name = file.name.replace(/(\.[^./]+)?$/, ' copy$1');
+    const res = await authFetch(`${API}/files`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, content: file.content, tag: file.tag, pinned: false }),
+    });
+    if (!res.ok) throw new Error();
+    showToast('Duplicated');
+    loadFiles();
+  } catch {
+    showToast('Duplicate failed');
+  }
+});
+
+$('actPin').addEventListener('click', async () => {
+  const f = allFiles.find((x) => x._id === actionId);
+  if (!f) return;
+  closeOv(actionSheet);
+  try {
+    await putFile(f._id, { pinned: !f.pinned });
+    loadFiles();
+  } catch {
+    showToast('Failed');
+  }
+});
+
+$('actDelete').addEventListener('click', async () => {
+  const id = actionId;
+  closeOv(actionSheet);
+  if (!confirm('Delete this file permanently?')) return;
+  try {
+    await authFetch(`${API}/files/${id}`, { method: 'DELETE' });
+    showToast('Deleted');
+    loadFiles();
+  } catch {
+    showToast('Delete failed');
+  }
+});
+
+// ---------- View / edit modal ----------
 function openModalInViewMode(file) {
   isEditing = false;
-  modalModeBadge.textContent = 'VIEW';
   viewName.textContent = file.name;
   viewName.classList.remove('hidden');
   editNameInput.classList.add('hidden');
@@ -371,17 +429,14 @@ function openModalInViewMode(file) {
   editContentInput.classList.add('hidden');
 
   modalStats.textContent = getStatsText(file.content);
-  toggleEditBtn.textContent = 'Edit File';
+  toggleEditBtn.textContent = 'Edit';
   saveEditBtn.classList.add('hidden');
-
-  viewModal.classList.remove('hidden');
+  openOv(viewModal);
 }
 
 function switchToEditMode() {
   if (!currentFile) return;
   isEditing = true;
-  modalModeBadge.textContent = 'EDITING';
-
   viewName.classList.add('hidden');
   editNameInput.value = currentFile.name;
   editNameInput.classList.remove('hidden');
@@ -400,11 +455,8 @@ function switchToEditMode() {
 }
 
 toggleEditBtn.addEventListener('click', () => {
-  if (isEditing) {
-    openModalInViewMode(currentFile);
-  } else {
-    switchToEditMode();
-  }
+  if (isEditing) openModalInViewMode(currentFile);
+  else switchToEditMode();
 });
 
 editContentInput.addEventListener('input', () => {
@@ -413,41 +465,29 @@ editContentInput.addEventListener('input', () => {
 
 saveEditBtn.addEventListener('click', async () => {
   if (!currentFile) return;
-  const updatedName = editNameInput.value.trim();
-  const updatedContent = editContentInput.value;
-  const updatedTag = editTagInput.value.trim().toUpperCase() || 'NOTE';
-
-  if (!updatedName) {
-    showToast('! FILENAME CANNOT BE EMPTY');
-    return;
-  }
-
+  const name = editNameInput.value.trim();
+  if (!name) { showToast('Name cannot be empty'); return; }
   try {
-    const res = await authFetch(`${API}/files/${currentFile._id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: updatedName,
-        content: updatedContent,
-        tag: updatedTag,
-      }),
+    const res = await putFile(currentFile._id, {
+      name,
+      content: editContentInput.value,
+      tag: editTagInput.value.trim().toUpperCase() || 'NOTE',
     });
     if (!res.ok) throw new Error();
     currentFile = await res.json();
     openModalInViewMode(currentFile);
-    showToast('✓ CHANGES SAVED');
+    showToast('Saved');
     loadFiles();
   } catch {
-    showToast('! FAILED TO UPDATE');
+    showToast('Update failed');
   }
 });
 
-modalCopyBtn.addEventListener('click', () => {
-  const textToCopy = isEditing ? editContentInput.value : (currentFile?.content || '');
-  copyToClipboard(textToCopy);
+$('modalCopyBtn').addEventListener('click', () => {
+  copyToClipboard(isEditing ? editContentInput.value : (currentFile?.content || ''));
 });
 
-downloadBtn.addEventListener('click', () => {
+$('downloadBtn').addEventListener('click', () => {
   if (!currentFile) return;
   const name = isEditing ? editNameInput.value : currentFile.name;
   const content = isEditing ? editContentInput.value : currentFile.content;
@@ -460,24 +500,31 @@ downloadBtn.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-closeModal.addEventListener('click', () => {
-  viewModal.classList.add('hidden');
+function closeView() {
+  closeOv(viewModal);
   currentFile = null;
   isEditing = false;
-});
+}
+$('closeModal').addEventListener('click', closeView);
 
-// ---- Keyboard Shortcuts ----
+// ---------- Backdrop tap + keyboard ----------
+[newSheet, actionSheet, renameSheet].forEach((ov) => {
+  ov.addEventListener('click', (e) => { if (e.target === ov) closeOv(ov); });
+});
+viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeView(); });
+
 document.addEventListener('keydown', (e) => {
-  // ESC closes modal
-  if (e.key === 'Escape' && !viewModal.classList.contains('hidden')) {
-    closeModal.click();
+  if (e.key === 'Escape') {
+    if (!renameSheet.classList.contains('hidden')) closeOv(renameSheet);
+    else if (!actionSheet.classList.contains('hidden')) closeOv(actionSheet);
+    else if (!newSheet.classList.contains('hidden')) closeOv(newSheet);
+    else if (!viewModal.classList.contains('hidden')) closeView();
   }
-  // Ctrl+S / Cmd+S saves active editor
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     if (!viewModal.classList.contains('hidden') && isEditing) {
       e.preventDefault();
       saveEditBtn.click();
-    } else if (document.activeElement === fileContent || document.activeElement === fileName) {
+    } else if (!newSheet.classList.contains('hidden')) {
       e.preventDefault();
       saveBtn.click();
     }

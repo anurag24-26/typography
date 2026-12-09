@@ -2,309 +2,147 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MY CLOUD // TEXT VAULT</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-  body {
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    background-color: #f8f8f8;
-    background-image: radial-gradient(#000 0.75px, transparent 0.75px);
-    background-size: 16px 16px;
-  }
-  .mono { font-family: 'Courier New', Courier, monospace; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #000; }
-  ::-webkit-scrollbar-track { background: #fff; border-left: 2px solid #000; }
-
-  .brutal-border { border: 3px solid #000; }
-  .brutal-shadow { box-shadow: 6px 6px 0 #000; }
-  .brutal-shadow-sm { box-shadow: 3px 3px 0 #000; }
-
-  .brutal-btn {
-    border: 3px solid #000;
-    box-shadow: 4px 4px 0 #000;
-    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.1s;
-  }
-  .brutal-btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
-  .brutal-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #000; }
-
-  .brutal-btn-sm {
-    border: 2px solid #000;
-    box-shadow: 2px 2px 0 #000;
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
-  }
-  .brutal-btn-sm:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #000; }
-
-  .brutal-input {
-    border: 3px solid #000;
-    background: #fff;
-  }
-  .brutal-input:focus {
-    outline: none;
-    box-shadow: 4px 4px 0 #000;
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#15171c" />
+<title>My Cloud</title>
+<link rel="stylesheet" href="style.css" />
 </head>
-<body class="min-h-screen text-black flex flex-col">
+<body>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden bg-black text-white border-3 border-white brutal-shadow px-4 py-3 mono text-xs font-bold uppercase tracking-wider">
-    ✓ COPIED TO CLIPBOARD
-  </div>
+  <div id="toast" class="toast hidden"></div>
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginScreen" class="screen min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white brutal-border brutal-shadow p-8">
-      <div class="flex items-center justify-between mb-6 pb-4 border-b-3 border-black">
-        <div>
-          <span class="mono text-[10px] font-bold uppercase tracking-widest bg-black text-white px-2 py-0.5">PRIVATE NODE</span>
-          <h1 class="text-3xl font-black uppercase tracking-tight mt-2">MY CLOUD</h1>
-        </div>
-        <div class="w-12 h-12 bg-black text-white flex items-center justify-center text-xl font-black">
-          //
-        </div>
-      </div>
-
-      <label for="passwordInput" class="block text-xs font-bold uppercase tracking-widest mb-1.5 mono">Access Key</label>
-      <input
-        type="password"
-        id="passwordInput"
-        placeholder="••••••••••••"
-        class="w-full brutal-input text-black placeholder-black/40 px-4 py-3 mb-4 text-base mono"
-      />
-
-      <button
-        id="loginBtn"
-        class="w-full bg-black text-white font-black uppercase tracking-wide py-3 brutal-btn"
-      >
-        Unlock Vault →
-      </button>
-
-      <p id="loginError" class="text-black font-bold text-xs mt-3 mono min-h-[1rem]"></p>
+  <!-- LOGIN -->
+  <div id="loginScreen" class="screen login">
+    <div class="login-card">
+      <div class="logo">▤</div>
+      <h1>My Cloud</h1>
+      <p class="muted">Your private text vault</p>
+      <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" />
+      <button id="loginBtn" class="btn primary block">Unlock</button>
+      <p id="loginError" class="error"></p>
     </div>
   </div>
 
-  <!-- MAIN APP -->
-  <div id="appScreen" class="screen hidden min-h-screen flex flex-col">
-
-    <!-- Header -->
-    <header class="sticky top-0 z-20 bg-white border-b-4 border-black">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 bg-black text-white flex items-center justify-center font-black text-lg">
-            ▤
-          </div>
-          <div>
-            <h1 class="font-black text-xl uppercase tracking-tight leading-none">My Cloud</h1>
-            <p class="mono text-[10px] uppercase tracking-widest opacity-70 mt-0.5">Personal Text & Snippet Vault</p>
-          </div>
+  <!-- APP -->
+  <div id="appScreen" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <h1 class="brand">My Cloud</h1>
+          <p id="fileCount" class="muted small">0 files</p>
         </div>
-
-        <div class="flex items-center gap-3">
-          <span id="fileCountBadge" class="hidden sm:inline-block mono text-xs font-bold uppercase border-2 border-black px-2.5 py-1 bg-white">
-            0 FILES
-          </span>
-          <button
-            id="logoutBtn"
-            class="bg-white text-black font-bold uppercase text-xs px-3.5 py-2 brutal-btn-sm hover:bg-black hover:text-white"
-          >
-            Lock / Exit
-          </button>
-        </div>
+        <button id="logoutBtn" class="btn ghost">Lock</button>
+      </div>
+      <div class="search">
+        <input type="search" id="searchInput" placeholder="Search name or tag" />
+        <button id="clearSearchBtn" class="search-clear hidden" aria-label="Clear">×</button>
       </div>
     </header>
 
-    <!-- Main 2-Column Workspace -->
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- LEFT COLUMN: CREATE / PASTE / UPLOAD (5 cols) -->
-      <section class="lg:col-span-5 bg-white brutal-border brutal-shadow p-5">
-        <div class="flex items-center justify-between border-b-3 border-black pb-3 mb-4">
-          <h2 class="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-            <span class="bg-black text-white w-5 h-5 flex items-center justify-center text-sm">+</span>
-            New Entry
-          </h2>
-          <div class="flex gap-1.5">
-            <button
-              id="pasteClipboardBtn"
-              type="button"
-              title="Paste from clipboard"
-              class="mono text-[11px] font-bold uppercase px-2 py-1 border-2 border-black bg-white hover:bg-black hover:text-white transition"
-            >
-              Paste
-            </button>
-            <label
-              for="uploadFileInput"
-              title="Import local text/code file"
-              class="cursor-pointer mono text-[11px] font-bold uppercase px-2 py-1 border-2 border-black bg-white hover:bg-black hover:text-white transition"
-            >
-              Import
-            </label>
-            <input type="file" id="uploadFileInput" class="hidden" accept=".txt,.md,.json,.js,.ts,.py,.html,.css,.csv,.log,.env,.yml,.yaml,.xml" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 mb-3">
-          <div class="col-span-2">
-            <label class="block text-[11px] font-bold uppercase tracking-widest mb-1 mono">Filename</label>
-            <input
-              type="text"
-              id="fileName"
-              placeholder="snippet.txt"
-              class="w-full brutal-input px-3 py-2 text-sm mono"
-            />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-widest mb-1 mono">Tag</label>
-            <input
-              type="text"
-              id="fileTag"
-              placeholder="CODE"
-              maxlength="12"
-              class="w-full brutal-input px-3 py-2 text-sm mono uppercase"
-            />
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between mb-1">
-          <label class="text-[11px] font-bold uppercase tracking-widest mono">Content</label>
-          <span id="createStats" class="mono text-[10px] opacity-70">0 chars | 0 lines</span>
-        </div>
-        <textarea
-          id="fileContent"
-          placeholder="Write, paste text, or drop a file here..."
-          rows="9"
-          class="w-full brutal-input px-3 py-2.5 resize-y text-sm leading-relaxed mono"
-        ></textarea>
-
-        <div class="flex items-center justify-between mt-3 pt-3 border-t-2 border-black gap-2">
-          <label class="flex items-center gap-2 cursor-pointer select-none mono text-xs font-bold uppercase">
-            <input type="checkbox" id="filePinned" class="w-4 h-4 accent-black border-2 border-black" />
-            Pin to top
-          </label>
-
-          <button
-            id="saveBtn"
-            class="bg-black text-white text-xs font-black uppercase tracking-wider px-5 py-3 brutal-btn"
-          >
-            Save Entry →
-          </button>
-        </div>
-        <p id="saveMsg" class="text-xs font-bold uppercase mono mt-2 min-h-[1rem]"></p>
-      </section>
-
-      <!-- RIGHT COLUMN: SEARCH & FILE VAULT (7 cols) -->
-      <section class="lg:col-span-7 bg-white brutal-border brutal-shadow p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-3 border-black pb-3 mb-4">
-          <h2 class="text-sm font-black uppercase tracking-widest">Stored Files</h2>
-
-          <!-- Search Input -->
-          <div class="relative w-full sm:w-64">
-            <input
-              type="text"
-              id="searchInput"
-              placeholder="Search name or #tag..."
-              class="w-full border-2 border-black px-3 py-1.5 text-xs mono focus:outline-none focus:shadow-[3px_3px_0_#000]"
-            />
-            <button
-              id="clearSearchBtn"
-              class="hidden absolute right-2 top-1/2 -translate-y-1/2 mono text-xs font-bold"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-
-        <div id="fileList" class="flex flex-col gap-2.5">
-          <!-- Files injected here -->
-        </div>
-      </section>
-
+    <main class="content">
+      <div id="fileList" class="list"></div>
     </main>
+
+    <button id="fab" class="fab" aria-label="New entry">+</button>
   </div>
 
-  <!-- VIEW / EDIT FILE MODAL -->
-  <div id="viewModal" class="modal hidden fixed inset-0 bg-black/80 flex items-center justify-center p-3 sm:p-6 z-50">
-    <div class="bg-white brutal-border brutal-shadow w-full max-w-2xl max-h-[90vh] flex flex-col">
-
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-4 py-3 border-b-3 border-black bg-black text-white gap-2">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span id="modalModeBadge" class="mono text-[10px] font-bold uppercase bg-white text-black px-1.5 py-0.5 shrink-0">VIEW</span>
-          <h2 id="viewName" class="font-black uppercase truncate text-sm sm:text-base mono"></h2>
-          <input
-            type="text"
-            id="editNameInput"
-            class="hidden bg-white text-black px-2 py-1 text-sm mono font-bold w-full max-w-xs border-2 border-white"
-          />
-        </div>
-
-        <button
-          id="closeModal"
-          title="Close (Esc)"
-          class="text-white text-xl leading-none w-8 h-8 flex items-center justify-center border-2 border-white hover:bg-white hover:text-black transition shrink-0"
-        >
-          ×
-        </button>
+  <!-- NEW ENTRY SHEET -->
+  <div id="newSheet" class="overlay hidden">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <h2>New entry</h2>
+        <button class="icon-btn" id="closeNew" aria-label="Close">×</button>
       </div>
-
-      <!-- Modal Sub-toolbar (Tag + Stats) -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-neutral-100 border-b-2 border-black mono text-xs">
-        <div class="flex items-center gap-2">
-          <span class="font-bold uppercase">TAG:</span>
-          <span id="viewTagBadge" class="bg-black text-white px-2 py-0.5 text-[11px] font-bold">NOTE</span>
-          <input
-            type="text"
-            id="editTagInput"
-            maxlength="12"
-            class="hidden bg-white border-2 border-black px-2 py-0.5 text-xs uppercase w-24"
-          />
+      <div class="sheet-body">
+        <div class="row-tools">
+          <button id="pasteClipboardBtn" class="btn small">Paste</button>
+          <label for="uploadFileInput" class="btn small">Import file</label>
+          <input type="file" id="uploadFileInput" hidden accept=".txt,.md,.json,.js,.ts,.py,.html,.css,.csv,.log,.env,.yml,.yaml,.xml" />
         </div>
-        <span id="modalStats" class="opacity-75">0 chars | 0 words | 0 lines</span>
+        <div class="grid2">
+          <div>
+            <label class="lbl" for="fileName">Name</label>
+            <input type="text" id="fileName" placeholder="snippet.txt" />
+          </div>
+          <div>
+            <label class="lbl" for="fileTag">Tag</label>
+            <input type="text" id="fileTag" placeholder="CODE" maxlength="12" />
+          </div>
+        </div>
+        <div class="lbl-row">
+          <label class="lbl" for="fileContent">Content</label>
+          <span id="createStats" class="muted small">0 chars | 0 lines</span>
+        </div>
+        <textarea id="fileContent" class="mono" rows="9" placeholder="Write or paste text..."></textarea>
+        <label class="check"><input type="checkbox" id="filePinned" /> Pin to top</label>
+        <p id="saveMsg" class="error"></p>
       </div>
-
-      <!-- Modal Body: View Mode (<pre>) vs Edit Mode (<textarea>) -->
-      <div class="flex-1 overflow-y-auto p-4 bg-white">
-        <pre id="viewContent" class="text-black text-sm whitespace-pre-wrap break-words mono leading-relaxed"></pre>
-        <textarea
-          id="editContentInput"
-          rows="14"
-          class="hidden w-full h-full brutal-input p-3 text-sm mono leading-relaxed resize-y"
-        ></textarea>
+      <div class="sheet-foot">
+        <button id="saveBtn" class="btn primary block">Save</button>
       </div>
+    </div>
+  </div>
 
-      <!-- Modal Footer Actions -->
-      <div class="px-4 py-3 border-t-3 border-black bg-white flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <button
-            id="modalCopyBtn"
-            class="bg-white text-black font-black uppercase text-xs px-4 py-2.5 brutal-btn-sm hover:bg-black hover:text-white"
-          >
-            Copy Text
-          </button>
-          <button
-            id="downloadBtn"
-            class="bg-white text-black font-black uppercase text-xs px-4 py-2.5 brutal-btn-sm hover:bg-black hover:text-white"
-          >
-            Download
-          </button>
-        </div>
+  <!-- FILE ACTIONS SHEET -->
+  <div id="actionSheet" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="actionTitle" class="ellipsis">File</h2>
+        <button class="icon-btn" id="closeAction" aria-label="Close">×</button>
+      </div>
+      <div class="menu">
+        <button id="actCopy" class="menu-item">Copy text</button>
+        <button id="actRename" class="menu-item">Rename</button>
+        <button id="actDup" class="menu-item">Duplicate</button>
+        <button id="actPin" class="menu-item">Pin to top</button>
+        <button id="actDelete" class="menu-item danger">Delete</button>
+      </div>
+    </div>
+  </div>
 
-        <div class="flex items-center gap-2">
-          <button
-            id="toggleEditBtn"
-            class="bg-black text-white font-black uppercase text-xs px-4 py-2.5 brutal-btn-sm"
-          >
-            Edit File
-          </button>
-          <button
-            id="saveEditBtn"
-            class="hidden bg-black text-white font-black uppercase text-xs px-5 py-2.5 brutal-btn-sm"
-          >
-            Save Changes ✓
-          </button>
+  <!-- RENAME SHEET -->
+  <div id="renameSheet" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Rename</h2>
+        <button class="icon-btn" id="closeRename" aria-label="Close">×</button>
+      </div>
+      <div class="sheet-body">
+        <input type="text" id="renameInput" placeholder="New name" />
+      </div>
+      <div class="sheet-foot split">
+        <button id="renameCancel" class="btn">Cancel</button>
+        <button id="renameSave" class="btn primary">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW / EDIT -->
+  <div id="viewModal" class="overlay hidden">
+    <div class="sheet tall">
+      <div class="sheet-head">
+        <div class="head-title">
+          <h2 id="viewName" class="ellipsis"></h2>
+          <input type="text" id="editNameInput" class="hidden" />
         </div>
+        <button class="icon-btn" id="closeModal" aria-label="Close">×</button>
+      </div>
+      <div class="sub-bar">
+        <div class="sub-tag">
+          <span id="viewTagBadge" class="tag">NOTE</span>
+          <input type="text" id="editTagInput" class="hidden tag-input" maxlength="12" />
+        </div>
+        <span id="modalStats" class="muted small"></span>
+      </div>
+      <div class="sheet-body grow">
+        <pre id="viewContent" class="mono view-pre"></pre>
+        <textarea id="editContentInput" class="mono hidden fill" rows="14"></textarea>
+      </div>
+      <div class="sheet-foot split">
+        <button id="modalCopyBtn" class="btn">Copy</button>
+        <button id="downloadBtn" class="btn">Download</button>
+        <button id="toggleEditBtn" class="btn primary">Edit</button>
+        <button id="saveEditBtn" class="btn primary hidden">Save</button>
       </div>
     </div>
   </div>
