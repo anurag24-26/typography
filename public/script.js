@@ -216,6 +216,11 @@ saveBtn.addEventListener('click', async () => {
     saveMsg.textContent = 'Name and content are required';
     return;
   }
+
+  saveBtn.classList.add('hidden');
+  $('saving').classList.remove('hidden');
+  const started = Date.now();
+
   try {
     const res = await authFetch(`${API}/files`, {
       method: 'POST',
@@ -223,6 +228,11 @@ saveBtn.addEventListener('click', async () => {
       body: JSON.stringify({ name, content, tag, pinned }),
     });
     if (!res.ok) throw new Error();
+
+    // keep the loader visible briefly so it doesn't just flash
+    const wait = 450 - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
     fileName.value = '';
     fileTag.value = '';
     fileContent.value = '';
@@ -233,6 +243,9 @@ saveBtn.addEventListener('click', async () => {
     loadFiles();
   } catch {
     saveMsg.textContent = 'Error saving file';
+  } finally {
+    $('saving').classList.add('hidden');
+    saveBtn.classList.remove('hidden');
   }
 });
 
@@ -529,4 +542,25 @@ document.addEventListener('keydown', (e) => {
       saveBtn.click();
     }
   }
+});
+
+// ---------- Liquid motion ----------
+// Pause looping animations when the tab is hidden (saves battery)
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.style.setProperty(
+    '--anim-state',
+    document.hidden ? 'paused' : 'running'
+  );
+});
+
+// Liquid ripple on the + button
+fab.addEventListener('pointerdown', (e) => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = fab.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  ripple.style.left = `${e.clientX - rect.left}px`;
+  ripple.style.top = `${e.clientY - rect.top}px`;
+  fab.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove());
 });

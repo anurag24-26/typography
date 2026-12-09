@@ -13,6 +13,7 @@
 
   <!-- LOGIN -->
   <div id="loginScreen" class="screen login">
+    <div class="blob-stage"><div class="liquid-blob"></div><div class="liquid-blob alt"></div></div>
     <div class="login-card">
       <div class="logo">▤</div>
       <h1>My Cloud</h1>
@@ -79,6 +80,7 @@
       </div>
       <div class="sheet-foot">
         <button id="saveBtn" class="btn primary block">Save</button>
+        <div id="saving" class="liquid-loader hidden" role="status" aria-label="Saving"><span></span><span></span><span></span></div>
       </div>
     </div>
   </div>
@@ -146,6 +148,16 @@
       </div>
     </div>
   </div>
+
+  <!-- Gooey filter for the saving indicator -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="sage-goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
+      </filter>
+    </defs>
+  </svg>
 
   <script src="script.js"></script>
 </body>

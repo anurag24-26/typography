@@ -204,3 +204,102 @@ textarea.fill { min-height: 50vh; }
   .sheet { border-radius: 20px; border-bottom: 1px solid var(--line); }
   .sheet.tall { height: auto; max-height: 86vh; min-height: 60vh; }
 }
+
+/* ===== Liquid motion ===== */
+:root {
+  --anim-state: running;
+  --sage-glow: rgba(143, 184, 168, 0.20);
+  --slate-glow: rgba(120, 150, 175, 0.14);
+}
+
+/* Login background blobs */
+.login { position: relative; overflow: hidden; }
+.login-card { position: relative; z-index: 1; }
+
+.blob-stage { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+
+.liquid-blob {
+  position: absolute;
+  width: 75vmax; height: 75vmax;
+  top: -15vmax; left: -10vmax;
+  background: radial-gradient(circle, var(--sage-glow) 0%, transparent 68%);
+  border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%;
+  will-change: transform, border-radius;
+  animation: blobDrift 18s ease-in-out infinite alternate;
+  animation-play-state: var(--anim-state, running);
+}
+.liquid-blob.alt {
+  top: auto; left: auto; right: -20vmax; bottom: -25vmax;
+  width: 80vmax; height: 80vmax;
+  background: radial-gradient(circle, var(--slate-glow) 0%, transparent 68%);
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes blobDrift {
+  0%   { transform: translate3d(0, 0, 0) scale(1);
+         border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%; }
+  50%  { transform: translate3d(12vw, 8vh, 0) scale(1.06);
+         border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%; }
+  100% { transform: translate3d(4vw, 18vh, 0) scale(0.96);
+         border-radius: 48% 52% 35% 65% / 55% 60% 40% 45%; }
+}
+
+/* + button ripple */
+.fab { overflow: hidden; }
+.fab .ripple {
+  position: absolute;
+  width: 120px; height: 120px;
+  margin-left: -60px; margin-top: -60px;
+  border-radius: 45% 55% 50% 50%;
+  background: rgba(19, 32, 27, 0.28);
+  transform: scale(0);
+  pointer-events: none;
+  animation: liquidRipple 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes liquidRipple {
+  to { transform: scale(1.4) rotate(25deg); opacity: 0; }
+}
+
+/* Sheets: slide up, corners settle */
+.overlay { animation: fadeIn 0.25s ease-out; }
+.sheet { animation: sheetIn 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetIn {
+  from { transform: translateY(100%); border-radius: 40px 40px 0 0; }
+  to   { transform: translateY(0);    border-radius: 20px 20px 0 0; }
+}
+@keyframes sheetInDesk {
+  from { transform: translateY(24px) scale(0.97); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@media (min-width: 700px) {
+  .sheet { animation-name: sheetInDesk; }
+}
+
+/* Saving indicator */
+.liquid-loader {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; min-height: 44px;
+  transform: translateZ(0);
+  filter: url(#sage-goo);
+}
+.liquid-loader span {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+  animation: dropletMerge 1.6s ease-in-out infinite;
+}
+.liquid-loader span:nth-child(2) { animation-delay: 0.25s; }
+.liquid-loader span:nth-child(3) { animation-delay: 0.5s; }
+@keyframes dropletMerge {
+  0%, 100% { transform: translateX(0) scale(1); }
+  50%      { transform: translateX(6px) scale(0.85); }
+}
+
+/* Reduce motion (keep this last) */
+@media (prefers-reduced-motion: reduce) {
+  .liquid-blob { animation: none; }
+  .fab .ripple { display: none; }
+  .overlay, .sheet { animation: none; }
+  .liquid-loader span { animation: none; }
+}
