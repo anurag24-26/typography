@@ -3,12 +3,22 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const { APP_PASSWORD, JWT_SECRET, MONGODB_URI, PORT } = process.env;
+const { APP_PASSWORD, JWT_SECRET, MONGODB_URI, PORT, APP_KEY } = process.env;
+
+// Mobile app sends x-app-key (no password). Web uses the password + JWT.
+function isApp(req) {
+  const k = req.headers['x-app-key'];
+  if (!APP_KEY || typeof k !== 'string') return false;
+  const a = crypto.createHash('sha256').update(k).digest();
+  const b = crypto.createHash('sha256').update(APP_KEY).digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 if (!APP_PASSWORD || !JWT_SECRET || !MONGODB_URI) {
   console.error('Missing required env vars. Check your .env file.');
@@ -33,6 +43,7 @@ const FileModel = mongoose.model('File', fileSchema);
 
 // ---- Auth middleware ----
 function auth(req, res, next) {
+  if (isApp(req)) return next();
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'No token provided' });
