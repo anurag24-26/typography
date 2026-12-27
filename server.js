@@ -67,10 +67,26 @@ app.post('/api/login', (req, res) => {
   res.json({ token });
 });
 
-// List files (pinned first, then newest updated)
+// List files (pinned first, then newest updated), with a short preview for the cards.
+// Notes whose name or tag looks secret never send a preview.
+const SECRET_NOTE = /recover|password|passwd|secret|token|api.?key|otp|\.env|credential|private/i;
+
 app.get('/api/files', auth, async (req, res) => {
-  const files = await FileModel.find({}, { content: 0 })
-    .sort({ pinned: -1, updatedAt: -1 });
+  const files = await FileModel.aggregate([
+    { $sort: { pinned: -1, updatedAt: -1 } },
+    {
+      $project: {
+        name: 1, tag: 1, pinned: 1, createdAt: 1, updatedAt: 1,
+        preview: { $substrCP: ['$content', 0, 260] },
+      },
+    },
+  ]);
+  for (const f of files) {
+    if (SECRET_NOTE.test(`${f.name} ${f.tag}`)) {
+      f.preview = '';
+      f.secret = true;
+    }
+  }
   res.json(files);
 });
 
