@@ -421,3 +421,31 @@ button { font-family: inherit; color: inherit; }
   .sheet.tall { height: 100dvh; max-height: 100dvh; border: none; border-radius: 0; }
   @keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
 }
+/* ===== Note click animation ===== */
+.note {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.25s ease;
+}
+
+/* press: the card sinks a little, then springs back on release */
+.note:has(.note-main:active) {
+  transform: scale(0.95);
+  box-shadow: 0 3px 8px rgba(22, 23, 29, 0.12);
+  transition-duration: 0.1s;
+}
+
+/* open: the note pops in */
+.sheet.note-sheet {
+  animation: notePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes notePop {
+  from { opacity: 0; transform: translateY(20px) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note { transition: none; }
+  .note:has(.note-main:active) { transform: none; }
+  .sheet.note-sheet { animation: none; }
+}
