@@ -128,5 +128,8 @@ app.delete('/api/files/:id', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---- Claude connector ----
+require('./mcp')(app, FileModel, process.env.MCP_SECRET);
+
 const port = PORT || 3000;
 app.listen(port, () => console.log(`Server running on port ${port}`));
